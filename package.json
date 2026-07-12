@@ -1,0 +1,13 @@
+{
+  "name": "jugalbandi",
+  "version": "1.0.0",
+  "description": "Jugalbandi - A real-time multiplayer Connect Four game connecting players across states of India",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Jugalbandi Playroom — Amusing Real-Time Duels</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="effects-canvas"></canvas>
+
+  <div class="app-container">
+    
+    <!-- LOBBY SCREEN -->
+    <main id="lobby-screen" class="screen active">
+      <header class="lobby-header animate-fade-in">
+        <div class="logo-badge">🎪</div>
+        <h1>JUGALBANDI</h1>
+        <p class="subtitle">Amusing real-time duels with friends!</p>
+      </header>
+
+      <section class="card glass-card lobby-form animate-slide-up">
+        <!-- Profile Customization -->
+        <div class="form-group">
+          <label for="player-name">Your Nickname</label>
+          <input type="text" id="player-name" maxlength="15" placeholder="Enter nickname..." autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label>Choose Avatar</label>
+          <div class="avatar-grid" id="avatar-selector">
+            <button type="button" class="avatar-btn active" data-avatar="🐵">🐵</button>
+            <button type="button" class="avatar-btn" data-avatar="🐔">🐔</button>
+            <button type="button" class="avatar-btn" data-avatar="🐷">🐷</button>
+            <button type="button" class="avatar-btn" data-avatar="🐸">🐸</button>
+            <button type="button" class="avatar-btn" data-avatar="🦄">🦄</button>
+            <button type="button" class="avatar-btn" data-avatar="👽">👽</button>
+          </div>
+        </div>
+
+        <!-- Game Selector -->
+        <div class="form-group">
+          <label>Select Game Duel</label>
+          <div class="game-selector-grid">
+            <button type="button" class="game-select-btn active" data-game="gobble">
+              <span class="game-btn-icon">😋</span>
+              <span class="game-btn-label">Gobble</span>
+            </button>
+            <button type="button" class="game-select-btn" data-game="tapwar">
+              <span class="game-btn-icon">⚡</span>
+              <span class="game-btn-label">Tug</span>
+            </button>
+            <button type="button" class="game-select-btn" data-game="chainreaction">
+              <span class="game-btn-icon">⚛️</span>
+              <span class="game-btn-label">Chain</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Buttons Split -->
+        <div class="lobby-actions">
+          <div class="action-block create-block">
+            <button id="btn-create-room" class="btn-primary">
+              <span class="btn-icon">🎮</span> Create Room
+            </button>
+            <p class="action-desc">Get a room code and invite a friend</p>
+          </div>
+          
+          <div class="divider">
+            <span>OR</span>
+          </div>
+
+          <div class="action-block join-block">
+            <div class="join-input-wrapper">
+              <input type="text" id="room-code-input" placeholder="Room Code (5 letter)" maxlength="5" autocomplete="off">
+              <button id="btn-join-room" class="btn-secondary">Join</button>
+            </div>
+            <p class="action-desc">Enter shared room code to join</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="lobby-footer">
+        <p>📱 iPhone & Android cross-play supported</p>
+      </footer>
+    </main>
+
+    <!-- WAITING ROOM SCREEN -->
+    <main id="waiting-screen" class="screen">
+      <div class="card glass-card waiting-card animate-scale-up">
+        <h2>Ready the Battleground!</h2>
+        <p>Share this code with your opponent:</p>
+        
+        <div class="code-display-container">
+          <div id="room-code-display" class="code-box">-----</div>
+          <button id="btn-copy-code" class="btn-copy" title="Copy Code">📋 Copy</button>
+        </div>
+
+        <div class="waiting-status">
+          <div class="loader"></div>
+          <p id="waiting-game-mode">Game: Gobble Duel</p>
+          <p>Waiting for Player 2 to enter...</p>
+        </div>
+
+        <button id="btn-leave-waiting" class="btn-text">Cancel Lobby</button>
+      </div>
+    </main>
+
+    <!-- GAME ARENA SCREEN -->
+    <main id="game-screen" class="screen">
+      <!-- VS Panel -->
+      <section class="vs-panel animate-fade-in">
+        <div class="player-vs-card p1" id="p1-card">
+          <div class="player-avatar">🐵</div>
+          <div class="player-details">
+            <span class="player-name">Player 1</span>
+          </div>
+          <div class="color-indicator saffron"></div>
+        </div>
+
+        <div class="vs-badge" id="vs-game-title">GOBBLE</div>
+
+        <div class="player-vs-card p2" id="p2-card">
+          <div class="color-indicator emerald"></div>
+          <div class="player-avatar">❓</div>
+          <div class="player-details">
+            <span class="player-name">Waiting...</span>
+          </div>
+        </div>
+      </section>
+
+      <div id="game-status-banner" class="status-banner hidden">
+        Opponent disconnected. Waiting...
+      </div>
+
+      <div class="turn-bar">
+        <p id="turn-message">Loading duel...</p>
+      </div>
+
+      <!-- MAIN GAME PLAYGROUND -->
+      <div id="game-playground">
+        
+        <!-- GAME 1: GOBBLE DUEL -->
+        <section id="gobble-arena" class="game-arena-panel hidden">
+          <!-- 3x3 Grid Board -->
+          <div class="gobble-board" id="gobble-board">
+            <!-- Generated dynamically by JS -->
+          </div>
+
+          <!-- My Piece Inventory Selection -->
+          <div class="inventory-section">
+            <span class="inventory-label">Your Hand (Choose Size):</span>
+            <div class="inventory-shelf" id="inventory-shelf">
+              <button class="inventory-btn" data-size="1">
+                <div class="inventory-visual size-small"></div>
+                <span class="size-label">Small</span>
+                <span class="count-badge" id="count-small">2</span>
+              </button>
+              <button class="inventory-btn" data-size="2">
+                <div class="inventory-visual size-medium"></div>
+                <span class="size-label">Medium</span>
+                <span class="count-badge" id="count-medium">2</span>
+              </button>
+              <button class="inventory-btn" data-size="3">
+                <div class="inventory-visual size-large"></div>
+                <span class="size-label">Large</span>
+                <span class="count-badge" id="count-large">2</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- GAME 2: TUG OF TAP -->
+        <section id="tapwar-arena" class="game-arena-panel hidden">
+          <!-- Vertical/Horizontal split slider visual -->
+          <div class="tapwar-field">
+            <div class="tapwar-side saffron-side" id="p1-side">
+              <span class="side-player-tag" id="p1-side-tag">P1</span>
+            </div>
+            <div class="tapwar-divider" id="tapwar-divider">
+              <div class="divider-knob">⚡</div>
+            </div>
+            <div class="tapwar-side emerald-side" id="p2-side">
+              <span class="side-player-tag" id="p2-side-tag">P2</span>
+            </div>
+          </div>
+
+          <div class="tapwar-action-area">
+            <button id="btn-tapwar-trigger" class="btn-tap-battle">TAP! TAP! TAP!</button>
+          </div>
+        </section>
+
+        <!-- GAME 3: CHAIN REACTION -->
+        <section id="chainreaction-arena" class="game-arena-panel hidden">
+          <div class="chain-board" id="chain-board">
+            <!-- Generated dynamically by JS -->
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Reactions Bar -->
+      <section class="reactions-panel">
+        <span class="panel-label">Reactions:</span>
+        <div class="emoji-reactions">
+          <button class="emoji-react-btn" data-emoji="😂">😂</button>
+          <button class="emoji-react-btn" data-emoji="🔥">🔥</button>
+          <button class="emoji-react-btn" data-emoji="😮">😮</button>
+          <button class="emoji-react-btn" data-emoji="👏">👏</button>
+          <button class="emoji-react-btn" data-emoji="🎉">🎉</button>
+          <button class="emoji-react-btn" data-emoji="👽">👽</button>
+        </div>
+      </section>
+
+      <!-- Chat panel -->
+      <section class="chat-section glass-card">
+        <div class="regional-greetings" id="greetings-bar">
+          <button class="greet-btn" data-greet="Namaste! 🙏">Namaste</button>
+          <button class="greet-btn" data-greet="Hurry up! ⏰">Hurry up</button>
+          <button class="greet-btn" data-greet="Oh no! 🤦">Oh no</button>
+          <button class="greet-btn" data-greet="GG! 🤝">GG</button>
+          <button class="greet-btn" data-greet="Gobble gobble! 😋">Gobble gobble</button>
+          <button class="greet-btn" data-greet="Tap faster! ⚡">Tap faster</button>
+        </div>
+
+        <div class="chat-container">
+          <div class="chat-messages" id="chat-messages-box">
+            <div class="system-message">Chat opened. Speak with your partner!</div>
+          </div>
+          
+          <form class="chat-input-area" id="chat-form">
+            <input type="text" id="chat-input" placeholder="Type a message..." maxlength="80" autocomplete="off">
+            <button type="submit" id="btn-send-chat">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Quit -->
+      <div class="game-utilities">
+        <button id="btn-quit-game" class="btn-text">Quit Duel</button>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- GAME OVER MODAL OVERLAY -->
+  <div id="game-over-modal" class="modal-overlay">
+    <div class="modal-content glass-card animate-scale-up">
+      <div class="modal-emoji" id="modal-result-emoji">👑</div>
+      <h2 id="modal-title">Duel Complete</h2>
+      <p id="modal-description">Summary of results</p>
+      
+      <div class="modal-actions">
+        <button id="btn-rematch" class="btn-primary">Duel Again</button>
+        <button id="btn-exit" class="btn-secondary">Exit to Lobby</button>
+      </div>
+
+      <div id="rematch-vote-status" class="rematch-status hidden">
+        Waiting for opponent's vote...
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
